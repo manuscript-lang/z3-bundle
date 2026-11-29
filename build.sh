@@ -41,15 +41,11 @@ case "$os" in
     darwin)
         osx_arch=x86_64
         [ "$arch" = arm64 ] && osx_arch=arm64
-        set -- "$@" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 "-DCMAKE_OSX_ARCHITECTURES=$osx_arch" ;;
+        set -- "$@" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 "-DCMAKE_OSX_ARCHITECTURES=$osx_arch" \
+            -DCMAKE_CXX_FLAGS=-D_LIBCPP_DISABLE_AVAILABILITY ;;
     windows)
-        win_target=--target=x86_64-pc-windows-msvc
-        [ "$arch" = arm64 ] && win_target=--target=aarch64-pc-windows-msvc
-        set -- "$@" -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl \
-            -DCMAKE_LINKER=lld-link \
-            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded \
-            "-DCMAKE_PROJECT_INCLUDE=$(cygpath -m "$repository/ccache-windows.cmake")" \
-            "-DCMAKE_C_FLAGS=$win_target" "-DCMAKE_CXX_FLAGS=$win_target" ;;
+        set -- "$@" -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl \
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded ;;
     *)
         # Linux binary runs on glibc 2.28 and later: CI builds in manylinux_2_28 (AlmaLinux 8)
         # and links libstdc++ and libgcc statically.
@@ -61,7 +57,7 @@ case "$os" in
             "-DCMAKE_EXE_LINKER_FLAGS=$linux_flags -fuse-ld=lld -static-libstdc++ -static-libgcc" ;;
 esac
 
-if command -v ccache >/dev/null 2>&1; then
+if [ "$os" != windows ] && command -v ccache >/dev/null 2>&1; then
     set -- "$@" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
     ccache --zero-stats >/dev/null
 fi
